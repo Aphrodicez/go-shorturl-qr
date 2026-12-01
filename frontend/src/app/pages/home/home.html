@@ -12,23 +12,28 @@
         [value]="url()"
         (input)="url.set($any($event.target).value)"
       />
-      <button type="submit" [disabled]="pending()">{{ pending() ? 'Shortening…' : 'Shorten' }}</button>
+      <button type="submit" class="btn-primary" [disabled]="pending()">{{ pending() ? 'Shortening…' : 'Shorten' }}</button>
     </div>
   </form>
   <div role="alert" class="error">{{ error() }}</div>
 
   @if (result(); as r) {
-    <div class="result">
-      <a class="short-url" [href]="r.shortUrl">{{ r.shortUrl }}</a>
+    <div class="result card">
+      <a class="short-url mono" [href]="r.shortUrl">{{ r.shortUrl }}</a>
       <div class="actions">
         <button type="button" (click)="copy()">Copy</button>
-        <a [routerLink]="['/links', r.code]">Details</a>
-      </div>
-      <div role="status" class="copy-status">
-        @switch (copyState()) {
-          @case ('copied') { Copied }
-          @case ('failed') { Copy failed }
-        }
+        <a class="btn btn-ghost" [routerLink]="['/links', r.code]">Details</a>
+        <div
+          role="status"
+          class="copy-status"
+          [class.ok]="copyState() === 'copied'"
+          [class.bad]="copyState() === 'failed'"
+        >
+          @switch (copyState()) {
+            @case ('copied') { Copied }
+            @case ('failed') { Copy failed }
+          }
+        </div>
       </div>
     </div>
   }
@@ -39,7 +44,7 @@
   @if (history.codes().length) {
     <ul>
       @for (code of history.codes(); track code) {
-        <li><a [routerLink]="['/links', code]">{{ code }}</a></li>
+        <li><a class="mono" [routerLink]="['/links', code]">{{ code }}</a></li>
       }
     </ul>
   } @else {
