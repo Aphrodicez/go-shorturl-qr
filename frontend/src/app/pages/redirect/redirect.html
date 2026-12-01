@@ -1,0 +1,31 @@
+@if (state(); as s) {
+  @if (s.kind === 'loading') {
+    <p class="loading">Redirecting…</p>
+  }
+
+  @if (s.kind === 'unsafe') {
+    <section class="unsafe">
+      <h1>Unsafe link</h1>
+      <p>This short link points to an address that is not a web page, so it was not opened:</p>
+      <p class="stored-url">{{ s.url }}</p>
+      <a routerLink="/">Back to home</a>
+    </section>
+  }
+
+  @if (s.kind === 'not-found') {
+    <section class="not-found">
+      <h1>Link not found</h1>
+      <p>The short link “{{ code() }}” does not exist or has been deleted.</p>
+      <a routerLink="/">Back to home</a>
+    </section>
+  }
+
+  @if (s.kind === 'error') {
+    <section class="load-error">
+      <p role="alert" class="error">{{ s.message }}</p>
+      @if (s.canRetry) {
+        <button type="button" (click)="load()">Retry</button>
+      }
+    </section>
+  }
+}
