@@ -1,59 +1,54 @@
 # Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+The phase 1 web frontend for the URL shortener: an Angular single-page app for creating, opening, inspecting, editing and deleting short links.
 
-## Development server
+Routes:
 
-To start a local development server, run:
+- `/` — create a short link and see the links created in this browser
+- `/links/:code` — details and stats for a link; edit or delete it
+- `/:code` — opens the short link (redirects to its target URL)
 
-```bash
-ng serve
-```
+## Requirements
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Node.js 22.22 or newer (required by Angular 22.3). Then install dependencies:
 
 ```bash
-ng generate component component-name
+npm install
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Run with the mock API
 
 ```bash
-ng generate --help
+npm start
 ```
 
-## Building
+Open http://localhost:4200. In development the app uses an in-memory mock of the API, so no backend is needed. Mock data lives in memory and resets when the page reloads.
 
-To build the project run:
+## Run against the Go API
+
+1. In `src/environments/environment.development.ts`, set `useMockApi: false`.
+2. Start the Go API on port 8080.
+3. Run `npm start` and open http://localhost:4200.
+
+The dev server proxies `/api/*` to `http://localhost:8080/*` (see `proxy.conf.json`), so `/api/shorten` reaches the API as `/shorten`.
+
+## Tests
 
 ```bash
-ng build
+npx ng test --watch=false
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Build
 
 ```bash
-ng test
+npx ng build
 ```
 
-## Running end-to-end tests
+The production build is written to `dist/frontend/browser`; those are the files to serve. It talks to the real API at `/api` (the mock is off).
 
-For end-to-end (e2e) testing, run:
+## Production notes
 
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- Serve the files in `dist/frontend/browser`, and configure the host to return `index.html` for unknown paths (SPA fallback). Without it, every short link `<origin>/<code>` returns 404.
+- The app always calls `/api/...` on its own origin. Serve the frontend and the API from one origin, with a reverse proxy forwarding `/api/*` to the Go API as `/*` (strip the `/api` prefix, as `proxy.conf.json` does in development).
+- Serving the API from a different origin would need a configurable API base URL (not supported yet) plus CORS on the API.
+- Redirects happen in the browser in phase 1: `/:code` calls `GET /shorten/{code}` (which counts an access), then navigates to the target. Only `http` and `https` targets are followed.
