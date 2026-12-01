@@ -1,0 +1,48 @@
+<section class="shorten">
+  <h1>Shorten a URL</h1>
+  <form novalidate (submit)="submit($event)">
+    <label for="url-input">Long URL</label>
+    <div class="row">
+      <input
+        id="url-input"
+        type="url"
+        name="url"
+        placeholder="https://example.com/a/long/path"
+        autocomplete="off"
+        [value]="url()"
+        (input)="url.set($any($event.target).value)"
+      />
+      <button type="submit" [disabled]="pending()">{{ pending() ? 'Shortening…' : 'Shorten' }}</button>
+    </div>
+  </form>
+  <div role="alert" class="error">{{ error() }}</div>
+
+  @if (result(); as r) {
+    <div class="result">
+      <a class="short-url" [href]="r.shortUrl">{{ r.shortUrl }}</a>
+      <div class="actions">
+        <button type="button" (click)="copy()">Copy</button>
+        <a [routerLink]="['/links', r.code]">Details</a>
+      </div>
+      <div role="status" class="copy-status">
+        @switch (copyState()) {
+          @case ('copied') { Copied }
+          @case ('failed') { Copy failed }
+        }
+      </div>
+    </div>
+  }
+</section>
+
+<section class="history">
+  <h2>Your links</h2>
+  @if (history.codes().length) {
+    <ul>
+      @for (code of history.codes(); track code) {
+        <li><a [routerLink]="['/links', code]">{{ code }}</a></li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">No links yet. Shortened links from this browser will appear here.</p>
+  }
+</section>
