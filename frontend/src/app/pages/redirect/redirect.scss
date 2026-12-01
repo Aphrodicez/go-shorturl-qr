@@ -2,11 +2,42 @@
   display: block;
 }
 
+.loading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-lg);
+  color: var(--color-text-muted);
+}
+
+.pulse {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--color-accent);
+  animation: pulse 900ms var(--ease-out) infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+.unsafe {
+  border-color: var(--color-danger);
+}
+
 .stored-url {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  word-break: break-all;
+  justify-self: stretch;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-surface);
+  color: var(--color-text);
 }
 
 .error {
-  color: #b00020;
+  font-weight: 500;
+  color: var(--color-danger);
 }
