@@ -4,18 +4,18 @@
   }
 
   @if (s.kind === 'not-found') {
-    <section class="not-found">
+    <section class="not-found panel">
       <h1>Link not found</h1>
-      <p>The short link “{{ code() }}” does not exist or has been deleted.</p>
-      <a routerLink="/">Back to home</a>
+      <p>The short link “<span class="mono">{{ code() }}</span>” does not exist or has been deleted.</p>
+      <a class="btn" routerLink="/">Back to home</a>
     </section>
   }
 
   @if (s.kind === 'error') {
-    <section class="load-error">
+    <section class="load-error panel">
       <p role="alert" class="error">{{ s.message }}</p>
       @if (s.canRetry) {
-        <button type="button" (click)="load()">Retry</button>
+        <button type="button" class="btn-primary" (click)="load()">Retry</button>
       }
     </section>
   }
@@ -24,62 +24,73 @@
     <section class="detail">
       <h1>Link details</h1>
 
-      <div class="short">
-        <a class="short-url" [href]="shortUrl()">{{ shortUrl() }}</a>
-        <button type="button" (click)="copy()">Copy</button>
-        <span role="status" class="copy-status">
-          @switch (copyState()) {
-            @case ('copied') { Copied }
-            @case ('failed') { Copy failed }
-          }
-        </span>
+      <div class="card">
+        <div class="short">
+          <a class="short-url mono" [href]="shortUrl()">{{ shortUrl() }}</a>
+          <div class="copy">
+            <button type="button" (click)="copy()">Copy</button>
+            <span
+              role="status"
+              class="copy-status"
+              [class.ok]="copyState() === 'copied'"
+              [class.bad]="copyState() === 'failed'"
+            >
+              @switch (copyState()) {
+                @case ('copied') { Copied }
+                @case ('failed') { Copy failed }
+              }
+            </span>
+          </div>
+        </div>
+
+        <dl>
+          <dt>Original URL</dt>
+          <dd>
+            @if (editing()) {
+              <form novalidate (submit)="save($event)">
+                <label class="visually-hidden" for="edit-url">New URL</label>
+                <div class="row">
+                  <input
+                    id="edit-url"
+                    type="url"
+                    name="url"
+                    autocomplete="off"
+                    [value]="draftUrl()"
+                    (input)="draftUrl.set($any($event.target).value)"
+                  />
+                  <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+                  <button type="button" class="btn-ghost" (click)="cancelEdit()">Cancel</button>
+                </div>
+                <div role="alert" class="error">{{ editError() }}</div>
+              </form>
+            } @else {
+              <span class="original-url">{{ s.link.url }}</span>
+            }
+          </dd>
+
+          <dt>Created</dt>
+          <dd class="created">{{ s.link.createdAt | date: 'medium' }}</dd>
+
+          <dt>Updated</dt>
+          <dd class="updated">{{ s.link.updatedAt | date: 'medium' }}</dd>
+
+          <dt>Visits</dt>
+          <dd class="access-count">{{ s.link.accessCount }}</dd>
+        </dl>
       </div>
-
-      <dl>
-        <dt>Original URL</dt>
-        <dd>
-          @if (editing()) {
-            <form novalidate (submit)="save($event)">
-              <label class="visually-hidden" for="edit-url">New URL</label>
-              <div class="row">
-                <input
-                  id="edit-url"
-                  type="url"
-                  name="url"
-                  autocomplete="off"
-                  [value]="draftUrl()"
-                  (input)="draftUrl.set($any($event.target).value)"
-                />
-                <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
-                <button type="button" (click)="cancelEdit()">Cancel</button>
-              </div>
-              <div role="alert" class="error">{{ editError() }}</div>
-            </form>
-          } @else {
-            <span class="original-url">{{ s.link.url }}</span>
-          }
-        </dd>
-
-        <dt>Created</dt>
-        <dd class="created">{{ s.link.createdAt | date: 'medium' }}</dd>
-
-        <dt>Updated</dt>
-        <dd class="updated">{{ s.link.updatedAt | date: 'medium' }}</dd>
-
-        <dt>Visits</dt>
-        <dd class="access-count">{{ s.link.accessCount }}</dd>
-      </dl>
 
       @if (!editing()) {
         <div class="actions">
           <button type="button" (click)="startEdit(s.link)">Edit</button>
           @if (confirmingDelete()) {
-            <button type="button" class="danger" [disabled]="deleting()" (click)="confirmDelete()">
-              Confirm delete
-            </button>
-            <button type="button" (click)="cancelDelete()">Cancel</button>
+            <div class="confirm">
+              <button type="button" class="btn-danger solid" [disabled]="deleting()" (click)="confirmDelete()">
+                Confirm delete
+              </button>
+              <button type="button" class="btn-ghost" (click)="cancelDelete()">Cancel</button>
+            </div>
           } @else {
-            <button type="button" class="danger" (click)="askDelete()">Delete</button>
+            <button type="button" class="btn-danger" (click)="askDelete()">Delete</button>
           }
         </div>
       }
