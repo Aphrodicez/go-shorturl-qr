@@ -1,0 +1,45 @@
+:host {
+  display: block;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+}
+
+.error {
+  color: #b00020;
+  min-height: 1.25rem;
+}
+
+.result {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.short-url {
+  word-break: break-all;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.history ul {
+  padding-left: 1.25rem;
+}
