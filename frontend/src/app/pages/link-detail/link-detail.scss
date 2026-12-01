@@ -31,12 +31,15 @@ h1 {
 .copy {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
 }
 
 .copy-status {
   font-size: var(--text-sm);
   font-weight: 600;
+}
+
+.copy-status:not(:empty) {
+  margin-left: var(--space-3);
 }
 
 .copy-status.ok {
