@@ -30,6 +30,8 @@
               }
             ],
             "styles": [
+              "@fontsource-variable/schibsted-grotesk/index.css",
+              "@fontsource-variable/martian-mono/index.css",
               "src/styles.scss"
             ]
           },
