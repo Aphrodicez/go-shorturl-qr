@@ -7,5 +7,3 @@ services:
       POSTGRES_DB: shorturl
     ports:
       - "${DB_PORT:-5432}:5432"
-    volumes:
-      - ./migrations:/docker-entrypoint-initdb.d:ro
