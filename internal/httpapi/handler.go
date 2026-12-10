@@ -31,6 +31,7 @@ type handler struct {
 func NewHandler(svc LinkService) http.Handler {
 	h := &handler{svc: svc}
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET "+healthPath, health)
 	mux.HandleFunc("POST /shorten", h.create)
 	mux.HandleFunc("GET /shorten/{code}", h.withCode(h.get))
 	mux.HandleFunc("PUT /shorten/{code}", h.withCode(h.update))
@@ -81,6 +82,10 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, toLinkResponse(l))
+}
+
+func health(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func (h *handler) get(w http.ResponseWriter, r *http.Request, code string) {
