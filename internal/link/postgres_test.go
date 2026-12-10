@@ -5,16 +5,16 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/modules/postgres"
-	"github.com/testcontainers/testcontainers-go/wait"
+
+	"github.com/Aphrodicez/go-shorturl-qr/internal/db"
+	"github.com/Aphrodicez/go-shorturl-qr/internal/dbtest"
+	"github.com/Aphrodicez/go-shorturl-qr/migrations"
 )
 
 var testPool *pgxpool.Pool
@@ -39,29 +39,15 @@ func runTests(m *testing.M) int {
 }
 
 func startPostgres(ctx context.Context) (*pgxpool.Pool, func(), error) {
-	ctr, err := postgres.Run(ctx, "postgres:16",
-		postgres.WithDatabase("shorturl"),
-		postgres.WithUsername("shorturl"),
-		postgres.WithPassword("shorturl"),
-		postgres.WithInitScripts(filepath.Join("..", "..", "migrations", "001_create_urls.sql")),
-		testcontainers.WithWaitStrategy(
-			wait.ForLog("database system is ready to accept connections").
-				WithOccurrence(2).WithStartupTimeout(60*time.Second)),
-	)
+	pool, cleanup, err := dbtest.Start(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	dsn, err := ctr.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		_ = ctr.Terminate(ctx)
+	if err := db.Migrate(ctx, pool, migrations.FS); err != nil {
+		cleanup()
 		return nil, nil, err
 	}
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		_ = ctr.Terminate(ctx)
-		return nil, nil, err
-	}
-	return pool, func() { pool.Close(); _ = ctr.Terminate(ctx) }, nil
+	return pool, cleanup, nil
 }
 
 func newTestStore(t *testing.T) *PostgresStore {
