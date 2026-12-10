@@ -6,7 +6,8 @@ import (
 	"net/http"
 )
 
-const healthPath = "/healthz"
+// Not /healthz: Cloud Run reserves paths ending in z.
+const healthPath = "/health"
 
 type Counter interface {
 	Increment(ctx context.Context) (int64, error)
