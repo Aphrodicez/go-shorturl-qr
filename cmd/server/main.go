@@ -7,13 +7,18 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Aphrodicez/go-shorturl-qr/internal/db"
 	"github.com/Aphrodicez/go-shorturl-qr/internal/httpapi"
 	"github.com/Aphrodicez/go-shorturl-qr/internal/link"
+	"github.com/Aphrodicez/go-shorturl-qr/internal/quota"
 	"github.com/Aphrodicez/go-shorturl-qr/internal/shortcode"
+	"github.com/Aphrodicez/go-shorturl-qr/migrations"
 )
 
 func main() {
@@ -24,36 +29,60 @@ func main() {
 }
 
 func run() error {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		return errors.New("DATABASE_URL is required")
-	}
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
+	cfg, err := loadConfig(os.Getenv)
+	if err != nil {
+		return err
 	}
 
-	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, dsn)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return fmt.Errorf("connect to database: %w", err)
 	}
 	defer pool.Close()
 
-	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	// 10 s because a sleeping Neon database needs a few seconds to wake up.
+	startCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	if err := pool.Ping(pingCtx); err != nil {
+	if err := pool.Ping(startCtx); err != nil {
 		return fmt.Errorf("ping database: %w", err)
 	}
+	if err := db.Migrate(startCtx, pool, migrations.FS); err != nil {
+		return err
+	}
 
-	store := link.NewPostgresStore(pool)
-	svc := link.NewService(store, shortcode.Generate)
+	svc := link.NewService(link.NewPostgresStore(pool), shortcode.Generate)
+	handler := httpapi.WithDailyLimit(httpapi.NewHandler(svc), quota.NewPostgresCounter(pool), cfg.DailyLimit)
 
 	srv := &http.Server{
-		Addr:              ":" + port,
-		Handler:           httpapi.NewHandler(svc),
+		Addr:              ":" + cfg.Port,
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	slog.Info("listening", "addr", srv.Addr)
-	return srv.ListenAndServe()
+
+	errCh := make(chan error, 1)
+	go func() {
+		slog.Info("listening", "addr", srv.Addr, "dailyLimit", cfg.DailyLimit)
+		errCh <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errCh:
+		return err
+	case <-ctx.Done():
+	}
+
+	slog.Info("shutting down")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		return fmt.Errorf("shutdown: %w", err)
+	}
+	if err := <-errCh; !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	slog.Info("stopped")
+	return nil
 }
