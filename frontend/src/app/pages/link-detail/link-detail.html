@@ -43,6 +43,17 @@
           </div>
         </div>
 
+        @if (!qrFailed()) {
+          <img
+            class="qr"
+            [src]="qrSrc()"
+            [alt]="'QR code for ' + shortUrl()"
+            width="128"
+            height="128"
+            (error)="qrFailed.set(true)"
+          />
+        }
+
         <dl>
           <dt>Original URL</dt>
           <dd>

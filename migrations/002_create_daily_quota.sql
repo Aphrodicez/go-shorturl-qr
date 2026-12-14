@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS daily_quota (
+  day   DATE   PRIMARY KEY,
+  count BIGINT NOT NULL
+);
