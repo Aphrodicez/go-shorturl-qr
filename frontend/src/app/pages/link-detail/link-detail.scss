@@ -28,6 +28,14 @@ h1 {
   text-decoration-color: var(--color-accent);
 }
 
+.qr {
+  display: block;
+  width: 128px;
+  height: 128px;
+  margin-top: var(--space-5);
+  image-rendering: pixelated;
+}
+
 .copy {
   display: flex;
   align-items: center;

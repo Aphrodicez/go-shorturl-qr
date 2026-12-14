@@ -22,6 +22,7 @@ If port 5432 is taken, start the database with `DB_PORT=5433 docker compose up -
 | `DATABASE_URL` | yes      |         | PostgreSQL connection string   |
 | `PORT`         | no       | `8080`  | HTTP port                      |
 | `DAILY_REQUEST_LIMIT` | no | `500` | API requests per UTC day for all clients together; `0` turns it off |
+| `PUBLIC_BASE_URL` | no |  | Site the short links live on, e.g. `https://go-shorturl-qr.pages.dev`; QR codes are off without it |
 
 The server creates its tables on start (`migrations/*.sql`, embedded in the binary).
 
@@ -36,6 +37,7 @@ Request bodies are JSON: `{"url": "https://..."}`. Errors are JSON: `{"error": "
 | `PUT`    | `/shorten/{code}`       | 200     | 400, 404   |
 | `DELETE` | `/shorten/{code}`       | 204     | 404        |
 | `GET`    | `/shorten/{code}/stats` | 200     | 404        |
+| `GET`    | `/shorten/{code}/qr`    | 200 PNG | 404        |
 | `GET`    | `/health`               | 200     |            |
 
 Once the daily limit is used up, every endpoint except `/health` answers 429.
@@ -53,7 +55,7 @@ A link looks like this; `stats` adds `accessCount`:
 ```
 
 `GET /shorten/{code}` counts as one access (in the roadmap.sh model, a frontend fetches the URL and then redirects).
-`stats` does not count.
+`stats` and `qr` do not count. `qr` is a 256 px PNG of `PUBLIC_BASE_URL/{code}`.
 
 Validation: the URL must be absolute `http` or `https` with a host, at most 2048 characters.
 The body must be a single JSON object with only `url`, at most 1 MiB. Anything else is a 400.
@@ -73,7 +75,7 @@ Integration tests start a real PostgreSQL 16 with [testcontainers](https://golan
 cmd/server          wiring: config, database pool, HTTP server
 internal/shortcode  random base62 codes
 internal/link       Link type, validation, Store (PostgreSQL), Service
-internal/httpapi    HTTP handlers, JSON, daily limit middleware
+internal/httpapi    HTTP handlers, JSON, QR codes, daily limit middleware
 internal/quota      daily request counter (PostgreSQL)
 internal/db         runs migrations at startup
 migrations          SQL schema, embedded with go:embed

@@ -54,7 +54,7 @@ func run() error {
 	}
 
 	svc := link.NewService(link.NewPostgresStore(pool), shortcode.Generate)
-	handler := httpapi.WithDailyLimit(httpapi.NewHandler(svc), quota.NewPostgresCounter(pool), cfg.DailyLimit)
+	handler := httpapi.WithDailyLimit(httpapi.NewHandler(svc, cfg.PublicBaseURL), quota.NewPostgresCounter(pool), cfg.DailyLimit)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,

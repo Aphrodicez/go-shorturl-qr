@@ -25,9 +25,10 @@ func sampleLink() link.Link {
 }
 
 type fakeService struct {
-	err     error
-	lastURL string
-	called  bool
+	err       error
+	lastURL   string
+	called    bool
+	getCalled bool
 }
 
 func (f *fakeService) result(url string) (link.Link, error) {
@@ -50,7 +51,10 @@ func (f *fakeService) Shorten(_ context.Context, url string) (link.Link, error) 
 	}
 	return f.result(url)
 }
-func (f *fakeService) Get(_ context.Context, _ string) (link.Link, error) { return f.result("") }
+func (f *fakeService) Get(_ context.Context, _ string) (link.Link, error) {
+	f.getCalled = true
+	return f.result("")
+}
 func (f *fakeService) Update(_ context.Context, _, url string) (link.Link, error) {
 	if err := link.ValidateURL(url); err != nil {
 		f.called = true
@@ -69,7 +73,7 @@ func do(t *testing.T, svc LinkService, method, target, body string) *httptest.Re
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
-	NewHandler(svc).ServeHTTP(rec, req)
+	NewHandler(svc, "").ServeHTTP(rec, req)
 	return rec
 }
 

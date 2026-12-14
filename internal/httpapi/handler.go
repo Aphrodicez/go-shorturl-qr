@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/Aphrodicez/go-shorturl-qr/internal/link"
@@ -25,11 +26,13 @@ type LinkService interface {
 }
 
 type handler struct {
-	svc LinkService
+	svc           LinkService
+	publicBaseURL string
 }
 
-func NewHandler(svc LinkService) http.Handler {
-	h := &handler{svc: svc}
+// publicBaseURL is the site short links live on; empty turns QR codes off.
+func NewHandler(svc LinkService, publicBaseURL string) http.Handler {
+	h := &handler{svc: svc, publicBaseURL: strings.TrimSuffix(publicBaseURL, "/")}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+healthPath, health)
 	mux.HandleFunc("POST /shorten", h.create)
@@ -37,6 +40,7 @@ func NewHandler(svc LinkService) http.Handler {
 	mux.HandleFunc("PUT /shorten/{code}", h.withCode(h.update))
 	mux.HandleFunc("DELETE /shorten/{code}", h.withCode(h.delete))
 	mux.HandleFunc("GET /shorten/{code}/stats", h.withCode(h.stats))
+	mux.HandleFunc("GET /shorten/{code}/qr", h.withCode(h.qr))
 	return mux
 }
 

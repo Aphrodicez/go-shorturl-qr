@@ -85,7 +85,7 @@ func TestDailyLimit_Zero_Disabled(t *testing.T) {
 func TestHealth_NotCountedAndNoService(t *testing.T) {
 	c := &fakeCounter{count: 1000}
 	svc := &fakeService{}
-	h := WithDailyLimit(NewHandler(svc), c, 3)
+	h := WithDailyLimit(NewHandler(svc, ""), c, 3)
 
 	rec := serve(h, "/health")
 
