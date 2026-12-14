@@ -81,6 +81,7 @@ internal/db         runs migrations at startup
 migrations          SQL schema, embedded with go:embed
 frontend            Angular app and Cloudflare Pages proxy (see frontend/README.md)
 deploy/killswitch   Cloud Run function that turns off billing at the budget
+loadtest            k6 script
 ```
 
 ## Design decisions
@@ -135,6 +136,24 @@ Three limits keep the bill near zero:
 Limits: billing data arrives hours late, so the kill switch acts after the budget is passed, not at it.
 The `*.run.app` URL is public too, because the Pages proxy calls it without credentials; the daily limit
 and max instances cover that path as well.
+
+### Load test
+
+[`loadtest/lookup.js`](loadtest/lookup.js) (k6) creates 20 links, then calls `GET /shorten/{code}` (the lookup a
+redirect makes, which also writes the access count) at a constant rate, and deletes the links afterwards.
+Run on 2026-12-14 against the live Cloud Run URL, from Bangkok, with the daily limit raised for the test:
+
+| Rate | Requests | Errors | p50 | p95 | p99 |
+|------|----------|--------|-----|-----|-----|
+| 20 req/s for 60 s | 1,201 | 0 | 53 ms | 256 ms | 594 ms |
+| 50 req/s for 60 s | 3,000 | 0 | 54 ms | 72 ms | 137 ms |
+
+One Cloud Run instance (1 vCPU) and Neon's free tier; times include the network trip to Singapore.
+The first stage started on a freshly deployed revision, so its tail includes the warm-up.
+
+```bash
+k6 run -e API=https://<cloud-run-url> loadtest/lookup.js
+```
 
 ### Deploy commands
 
