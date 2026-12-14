@@ -1,0 +1,6 @@
+name = "go-shorturl-qr"
+pages_build_output_dir = "./dist/frontend/browser"
+compatibility_date = "2026-12-01"
+
+[vars]
+API_ORIGIN = "https://shorturl-api-367920978249.asia-southeast1.run.app"
