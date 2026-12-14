@@ -158,6 +158,13 @@ The first stage started on a freshly deployed revision, so its tail includes the
 k6 run -e API=https://<cloud-run-url> loadtest/lookup.js
 ```
 
+The test's requests count toward today's quota too, so after lowering the limit again, clear today's counter
+or the site answers 429 until midnight UTC:
+
+```sql
+DELETE FROM daily_quota WHERE day = (now() AT TIME ZONE 'UTC')::date;
+```
+
 ### Deploy commands
 
 ```bash
