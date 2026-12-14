@@ -6,6 +6,9 @@ create, read, update and delete short links, and read how often each was accesse
 
 Live: https://go-shorturl-qr.pages.dev (limited to 500 API requests per day across all users).
 
+This is a learning project, built with an AI coding assistant. I made the design decisions, reviewed every
+change, and deployed and load-tested it myself.
+
 ## Run locally
 
 Requires Go 1.26+ and Docker.
