@@ -36,6 +36,8 @@ export class LinkDetail {
   protected readonly code = signal('');
   protected readonly state = signal<LoadState>({ kind: 'loading' });
   protected readonly copyState = signal<CopyState>('idle');
+  // The mock API and an API without PUBLIC_BASE_URL have no QR image; hide it then.
+  protected readonly qrFailed = signal(false);
 
   protected readonly editing = signal(false);
   protected readonly draftUrl = signal('');
@@ -62,6 +64,10 @@ export class LinkDetail {
 
   protected shortUrl(): string {
     return shortLink(this.code());
+  }
+
+  protected qrSrc(): string {
+    return `/api/shorten/${encodeURIComponent(this.code())}/qr`;
   }
 
   protected load(): void {
@@ -159,6 +165,7 @@ export class LinkDetail {
 
   private resetActions(): void {
     this.copyState.set('idle');
+    this.qrFailed.set(false);
     this.editing.set(false);
     this.editError.set(null);
     this.confirmingDelete.set(false);

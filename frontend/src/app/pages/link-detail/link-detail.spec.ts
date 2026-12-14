@@ -141,6 +141,23 @@ describe('LinkDetail', () => {
     expect(el().querySelector('.updated')!.textContent).toContain(localDate(UPDATED));
   });
 
+  it('shows the QR code for the short link', async () => {
+    api.stats.mockReturnValue(of(stats()));
+    await open();
+    const img = el().querySelector<HTMLImageElement>('img.qr');
+    expect(img).not.toBeNull();
+    expect(img!.getAttribute('src')).toBe('/api/shorten/abc1234/qr');
+    expect(img!.alt).toContain('abc1234');
+  });
+
+  it('hides the QR code when the image fails to load', async () => {
+    api.stats.mockReturnValue(of(stats()));
+    await open();
+    el().querySelector('img.qr')!.dispatchEvent(new Event('error'));
+    await settle();
+    expect(el().querySelector('img.qr')).toBeNull();
+  });
+
   it('reloads when the code param changes', async () => {
     api.stats.mockImplementation((code: string) => of(stats({ shortCode: code, url: `https://example.com/${code}` })));
     await open('first');
